@@ -1,0 +1,154 @@
+{
+  "created_utc": "2026-10-25T18:15:20.042636+00:00",
+  "command": "python.exe src/run_consensus_experiment.py",
+  "runtime_seconds": 217.8,
+  "source_revision": {
+    "git_commit": "07af98405391bd8e59db0ce7580c77f493acb3e3",
+    "git_worktree_dirty": true,
+    "note": "the consensus sources are not committed yet; their hashes identify the exact code that produced these outputs",
+    "source_sha256_lf": {
+      "consensus_selection.py": "2367bbdb9c2ce7887211dc2b1ae0a89a5974452c06076c7b24d3a8e1fd749a1f",
+      "nogueira_stability.py": "6825e0d5ff4aef189ca237b087352e8d0fe0b2206f01a954c0bb6c3a6463dd76",
+      "run_consensus_experiment.py": "a7f9221573963b08fac56ba55ab6f15a66a10ada698214ad657e29a4ea8e049d",
+      "analyze_consensus_results.py": "7fa5c7ef425f5a5f164d6fe40f9f804ec5746c846774975889a397866612a390",
+      "run_id3_experiment.py": "7dad4473db2be881add651c1d9ce55e27cb5431e052b96f041184c2fd95a1cfa",
+      "compare_leakage.py": "0a3fa7233e53f9cb1a39945ebed773f4ae9d88295fa865f5fc3fb5c98dd6e06e",
+      "experiment_config.py": "4983aa52034226d2dcf74e5a533e45c858829a9b9f0ba6e99f7da2ec658d3093",
+      "leukemia_data.py": "78c4f35071c6de9a7e4ab9f45985fc95eb0e55d4cfaf9e04e3d9fa60342a3442",
+      "stability_metrics.py": "9ab9aeaa005f44ea46dd35edcaf2a8c3b1c8d9b1921856cb47a9e57e37ba8763",
+      "analyze_core_results.py": "fc2a1cc1cd0013ee56a3bd8335490af07d41029701f7b397c3476a9e9bb5fded"
+    }
+  },
+  "python": "3.14.2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "joblib": "1.6.0"
+  },
+  "n_jobs": -1,
+  "shared_config": {
+    "seed": 42,
+    "outer_splits": 3,
+    "outer_repeats": 5,
+    "selected_features": 50,
+    "discretization_bins": 3,
+    "id3_max_depth": 5,
+    "id3_min_samples_split": 4,
+    "knn_neighbors": 3
+  },
+  "consensus_config": {
+    "experiment": "consensus_feature_selection",
+    "status": "pre-specified before the first consensus run on 2026-10-25; do not edit after results exist without recording the change",
+    "base_config": "configs/shared_experiment_config.json (unchanged: seed, outer folds, discretization, ID3 and k-NN settings)",
+    "outer_fold_manifest": "configs/outer_fold_manifest.csv (shared 3-fold x 5-repeat core manifest)",
+    "inner_splits": 5,
+    "inner_seed_rule": "StratifiedKFold(n_splits=5, shuffle=True, random_state=seed + global_fold), applied to the outer training partition only",
+    "selectors": [
+      "ANOVA",
+      "MI"
+    ],
+    "classifiers": [
+      "ID3",
+      "k-NN"
+    ],
+    "k_grid": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "tau_grid": [
+      0.4,
+      0.6,
+      0.8,
+      1.0
+    ],
+    "primary": {
+      "k": 50,
+      "tau": 0.6
+    },
+    "baseline": {
+      "description": "standard leakage-safe top-50 pipelines of the core study",
+      "source": "results/core/core_fold_results.csv (condition == 'safe'); read only",
+      "reproduction_check": "the consensus runner recomputes standard top-k for every k in k_grid; at k = 50 its selected sets and fold metrics must equal results/core"
+    },
+    "selection_space": {
+      "ID3": "median imputation fitted on the (inner-)training patients; selector scores on imputed, unscaled values (as in run_id3_experiment.py)",
+      "k-NN": "median imputation and standardization fitted on the (inner-)training patients; selector scores on standardized values (as in compare_leakage.py)"
+    },
+    "top_k_rule": "stable ascending sort of scores (NaN -> smallest float) and the last k positions, identical to SelectKBest; ties favour the higher column index",
+    "threshold_rule": "a feature is retained when it appears in at least ceil(tau * M - 1e-9) of the M inner top-k sets (tau = 0.4, 0.6, 0.8, 1.0 -> 2, 3, 4, 5 of 5)",
+    "empty_set_fallback": "if no feature reaches the threshold, retain the features whose inner selection count equals the maximum count observed in that outer fold; if more than k such features exist, keep the k with the smallest mean inner rank (ties: lower column index). Every use is recorded in fallback_used.",
+    "model_feature_order": "consensus features are passed to the classifier in ascending column order, as SelectKBest.transform does for the baseline",
+    "final_model_fit": "after the consensus subset is fixed, preprocessing (imputer; scaler for k-NN; quantile discretizer for ID3) and the classifier are refitted on the full outer training partition and evaluated once on the untouched outer test partition",
+    "inference": {
+      "test": "Nadeau-Bengio corrected resampled t on the 15 paired outer-fold differences (consensus minus baseline), variance inflated by 1/J + n_test/n_train; approximate because repeated-CV folds are dependent",
+      "alpha": 0.05,
+      "families": {
+        "primary": "k = 50, tau = 0.6 versus baseline: 2 classifiers x 2 selectors x 2 metrics = 8 tests, Holm-adjusted",
+        "sensitivity": "all 16 (k, tau) consensus configurations versus baseline: 128 tests, Holm-adjusted, exploratory",
+        "reference_standard_topk": "standard top-k (k = 10, 25, 100) versus standard top-50: 24 tests, Holm-adjusted, descriptive reference"
+      },
+      "material_degradation_margin": 0.05,
+      "material_degradation_rule": "descriptive: for the primary family, a degradation larger than the margin is not ruled out when the lower bound of the Bonferroni-adjusted (8 comparisons) corrected confidence interval for the mean difference is below -margin. The margin is an analyst choice, not a clinically derived threshold."
+    },
+    "stability": {
+      "primary_measure": "Nogueira et al. (2018) estimator over the 15 outer-fold final feature sets, valid for variable set sizes when 0 < mean size < 7128",
+      "secondary_measures": "mean pairwise Jaccard; Kuncheva index only where all sets have equal size",
+      "dependence_note": "the 15 outer training sets overlap (24 shared patients within a repeat, variable across repeats); the asymptotic Nogueira variance and confidence interval assume independent resamples and are reported as nominal only"
+    },
+    "n_jobs": -1
+  },
+  "consensus_config_sha256_lf": "2a28969b4d82e3522fe6fe87f4b9fd690a39f3f485cb78fcf7688379063079e7",
+  "dataset": {
+    "source_url": "https://hastie.su.domains/CASI_files/DATA/leukemia_big.csv",
+    "raw_sha256": "35e84928da625da0787efb31a451dedbdf390e821a94ef74b7b7ab6cab9466d4",
+    "processed_sha256_lf": "21ea525a9a66b19945d2f7d2788c9d83373eaafd4ffdafe00a3f959a6b677fce",
+    "class_names": [
+      "ALL",
+      "AML"
+    ],
+    "n_samples": 72,
+    "n_features": 7128,
+    "class_counts": {
+      "ALL": 47,
+      "AML": 25
+    },
+    "missing_values": 0,
+    "duplicate_samples": 0,
+    "duplicate_feature_vectors": 0,
+    "constant_features": 0,
+    "value_min": -3.526672849,
+    "value_max": 3.807687938
+  },
+  "outer_fold_manifest_sha256_lf": "6d08d23870b3e989bef134a9db3308d27b4d60036087ddb7ffce3c2ee59427fc",
+  "outer_folds_run": 15,
+  "baseline_reproduction": {
+    "fold_rows_matched": 60,
+    "metrics_equal": true,
+    "selected_sets_equal": true,
+    "predictions_equal": true,
+    "reproduces_core_baseline": true
+  },
+  "core_outputs_unchanged": true,
+  "outputs": {
+    "consensus_fold_results.csv": "39dd21b5d7aabee68a9ca105f632d69f7e7d6422ebbe3782e6a4d4af28660cea",
+    "consensus_selected_sets.csv": "9e36f92cce3b7da395d9cda5093e13e7d8131b15b9b34496136a343351dc7196",
+    "consensus_inner_selected_sets.csv": "567a49c0b023f15b62d050cf56bfca822986b18cee037e2621e0f4935d5525e5",
+    "consensus_predictions.csv": "d7832e71156714a022ae26afffd39ba4781e0ab995ed2e33d930e77df8e7e857",
+    "consensus_inner_split_manifest.csv": "2e92a2fddaa0ca562511aac96df4680406a03c839df78bb8354b909e76f5b4bf",
+    "consensus_performance_summary.csv": "f731b9b2240288203d83d10758637e1c688bc1977f6d1d14f2f5eb2367e1e214",
+    "consensus_paired_differences.csv": "8f22b48e868b002372f5484b00714ea43ab0acb9e38c9ca47a821f9f7fa7cf53",
+    "consensus_stability_outer.csv": "bea1bddeb3a1a2a46a5d29b5e7cad0fc98050a1027995e1ce5fe63dfa49300b0",
+    "consensus_stability_inner.csv": "9acad064885accfb87edff79ef1e753d9f3ed1a49021edb9003ffe412a6b9aed",
+    "figures/consensus_macro_f1_vs_features.png": "e6ab0f5411abbf839f16676edac795e0e81bbf2c9354326331a50de28c56f0b6",
+    "figures/consensus_balanced_accuracy_vs_features.png": "4234918899e1f02b0071389a425704b5a3753e85b09b5c94118cbefc45bea0b3",
+    "figures/consensus_stability_vs_features.png": "a336376cd9df2b6ee281410e70217d219fa271e0785cbe175fa6ef31cd4848b4",
+    "figures/consensus_macro_f1_vs_stability.png": "51cf91765ba4c27d52db10a20123102dbf325d2f9d3a188b309dad5e509ecbe6",
+    "figures/consensus_primary_paired_differences.png": "9dfaeb1fc7b7fbc21b83c1690382e952c91263cb570a9d9f98a42dde78c9776f"
+  }
+}
