@@ -1,0 +1,44 @@
+{
+  "experiment": "consensus_feature_selection",
+  "status": "pre-specified before the first consensus run on 2026-10-25; do not edit after results exist without recording the change",
+  "base_config": "configs/shared_experiment_config.json (unchanged: seed, outer folds, discretization, ID3 and k-NN settings)",
+  "outer_fold_manifest": "configs/outer_fold_manifest.csv (shared 3-fold x 5-repeat core manifest)",
+  "inner_splits": 5,
+  "inner_seed_rule": "StratifiedKFold(n_splits=5, shuffle=True, random_state=seed + global_fold), applied to the outer training partition only",
+  "selectors": ["ANOVA", "MI"],
+  "classifiers": ["ID3", "k-NN"],
+  "k_grid": [10, 25, 50, 100],
+  "tau_grid": [0.4, 0.6, 0.8, 1.0],
+  "primary": {"k": 50, "tau": 0.6},
+  "baseline": {
+    "description": "standard leakage-safe top-50 pipelines of the core study",
+    "source": "results/core/core_fold_results.csv (condition == 'safe'); read only",
+    "reproduction_check": "the consensus runner recomputes standard top-k for every k in k_grid; at k = 50 its selected sets and fold metrics must equal results/core"
+  },
+  "selection_space": {
+    "ID3": "median imputation fitted on the (inner-)training patients; selector scores on imputed, unscaled values (as in run_id3_experiment.py)",
+    "k-NN": "median imputation and standardization fitted on the (inner-)training patients; selector scores on standardized values (as in compare_leakage.py)"
+  },
+  "top_k_rule": "stable ascending sort of scores (NaN -> smallest float) and the last k positions, identical to SelectKBest; ties favour the higher column index",
+  "threshold_rule": "a feature is retained when it appears in at least ceil(tau * M - 1e-9) of the M inner top-k sets (tau = 0.4, 0.6, 0.8, 1.0 -> 2, 3, 4, 5 of 5)",
+  "empty_set_fallback": "if no feature reaches the threshold, retain the features whose inner selection count equals the maximum count observed in that outer fold; if more than k such features exist, keep the k with the smallest mean inner rank (ties: lower column index). Every use is recorded in fallback_used.",
+  "model_feature_order": "consensus features are passed to the classifier in ascending column order, as SelectKBest.transform does for the baseline",
+  "final_model_fit": "after the consensus subset is fixed, preprocessing (imputer; scaler for k-NN; quantile discretizer for ID3) and the classifier are refitted on the full outer training partition and evaluated once on the untouched outer test partition",
+  "inference": {
+    "test": "Nadeau-Bengio corrected resampled t on the 15 paired outer-fold differences (consensus minus baseline), variance inflated by 1/J + n_test/n_train; approximate because repeated-CV folds are dependent",
+    "alpha": 0.05,
+    "families": {
+      "primary": "k = 50, tau = 0.6 versus baseline: 2 classifiers x 2 selectors x 2 metrics = 8 tests, Holm-adjusted",
+      "sensitivity": "all 16 (k, tau) consensus configurations versus baseline: 128 tests, Holm-adjusted, exploratory",
+      "reference_standard_topk": "standard top-k (k = 10, 25, 100) versus standard top-50: 24 tests, Holm-adjusted, descriptive reference"
+    },
+    "material_degradation_margin": 0.05,
+    "material_degradation_rule": "descriptive: for the primary family, a degradation larger than the margin is not ruled out when the lower bound of the Bonferroni-adjusted (8 comparisons) corrected confidence interval for the mean difference is below -margin. The margin is an analyst choice, not a clinically derived threshold."
+  },
+  "stability": {
+    "primary_measure": "Nogueira et al. (2018) estimator over the 15 outer-fold final feature sets, valid for variable set sizes when 0 < mean size < 7128",
+    "secondary_measures": "mean pairwise Jaccard; Kuncheva index only where all sets have equal size",
+    "dependence_note": "the 15 outer training sets overlap (24 shared patients within a repeat, variable across repeats); the asymptotic Nogueira variance and confidence interval assume independent resamples and are reported as nominal only"
+  },
+  "n_jobs": -1
+}
