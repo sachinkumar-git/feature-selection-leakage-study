@@ -1,448 +1,339 @@
-# Leakage-Safe Feature Selection for ID3 and k-NN
+<h1 align="center">Leakage-Safe Feature Selection for High-Dimensional Data</h1>
 
-[![Tests](https://github.com/sommayadeep/feature-selection-leakage-study/actions/workflows/tests.yml/badge.svg)](https://github.com/sommayadeep/feature-selection-leakage-study/actions/workflows/tests.yml)
+<p align="center">
+  <b>How much does feature-selection leakage inflate model scores when there are 100× more features than samples?</b><br>
+  A reproducible ML study using a from-scratch ID3 decision tree, k-NN, leakage-safe evaluation, corrected statistical tests, and automated testing.
+</p>
 
-How much do cross-validation scores inflate when feature selection is allowed
-to see the held-out labels? This project measures that on a
-high-dimensional leukemia gene-expression matrix (72 samples, 7,128 features).
-It uses a custom ID3-style decision tree and k-NN, two filter selectors (ANOVA
-and mutual information), and 15 identical outer folds for every condition.
+<p align="center">
+  <a href="https://github.com/sachinkumar-git/feature-selection-leakage-study/actions/workflows/tests.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/sachinkumar-git/feature-selection-leakage-study/tests.yml?branch=main&label=tests" alt="Tests">
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue" alt="Python versions">
+  <img src="https://img.shields.io/badge/scikit--learn-ML-orange" alt="scikit-learn">
+  <img src="https://img.shields.io/badge/focus-reproducible%20ML-6f42c1" alt="Reproducible ML">
+</p>
 
-It contains two complementary research modules that share the data, the
-folds and the classifier settings:
+<p align="center">
+  <a href="#-overview">Overview</a> •
+  <a href="#-key-results">Results</a> •
+  <a href="#-what-this-project-demonstrates">Skills</a> •
+  <a href="#-methodology">Methodology</a> •
+  <a href="#-quick-start">Quick start</a> •
+  <a href="#-limitations">Limitations</a>
+</p>
 
-1. **Core leakage study.** Leakage-safe vs. deliberately leaky selection,
-   plus a no-selection baseline and feature-stability analysis.
-2. **Consensus experiment.** A pre-specified secondary analysis of whether
-   keeping features that recur across inner-training resamples improves
-   stability or reduces feature count without hurting held-out performance.
+---
 
-One command runs both and builds a combined summary from their saved outputs.
-The implementation is the `leakage_study` package in `src/`; the scripts next
-to it are the command-line entry points.
+## 🎯 Overview
 
-## Contents
+In high-dimensional data such as gene expression (here, **72 samples × 7,128 features**), selecting features before cross-validation lets the selector see the test labels. This is an easy-to-miss mistake, and it can make a model look better than it really is. This project measures how large that effect is.
 
-- [Key results](#key-results)
-- [Quick start](#quick-start)
-- [Workflow](#workflow)
-- [Methodology](#methodology)
-- [Outputs](#outputs)
-- [Manuscript](#manuscript)
-- [Repository layout](#repository-layout)
-- [Tests and CI](#tests-and-ci)
-- [Limitations](#limitations)
-- [Data and citation](#data-and-citation)
+I built an end-to-end experimental pipeline that compares **leakage-safe** and **leaky** feature selection (ANOVA F-test and mutual information) for a **custom ID3 decision tree** and **k-NN**, on 15 shared, paired cross-validation folds. It is extended with **consensus feature selection** based on nested inner folds.
 
-## Key results
+**Key findings**
 
-**Core leakage study.** Mean over the 15 shared outer folds; standard
-deviations are in `results/core/core_performance_summary.csv`.
+- Leaky selection scored higher in **all 8** comparisons (+0.004 to +0.029). After the **Nadeau–Bengio correction** and **Holm adjustment**, none of the differences were statistically significant.
+- Consensus selection used **19–29% fewer features** with no statistically detectable performance difference. Its confidence intervals do not rule out a meaningful loss.
+- The main contribution is the evaluation method: paired folds, overlap-aware tests, multiple-comparison control, and reporting results that were not significant.
 
-| Classifier | Feature selection | Macro-F1 safe | Macro-F1 leaky | Bal. acc. safe | Bal. acc. leaky |
-|---|---|---:|---:|---:|---:|
-| ID3 | none (all 7,128) | 0.816 | — | 0.834 | — |
-| ID3 | ANOVA, k=50 | 0.871 | 0.880 | 0.890 | 0.898 |
-| ID3 | MI, k=50 | 0.863 | 0.891 | 0.880 | 0.907 |
-| k-NN | none (all 7,128) | 0.942 | — | 0.942 | — |
-| k-NN | ANOVA, k=50 | 0.954 | 0.960 | 0.956 | 0.960 |
-| k-NN | MI, k=50 | 0.960 | 0.982 | 0.961 | 0.982 |
+> **Note:** The "leaky" condition is a **deliberate diagnostic control** to measure inflation. It is not a valid way to evaluate a model.
 
-- **Leakage inflates scores, modestly.** All eight leaky − safe mean
-  differences are positive (+0.004 to +0.029). Mutual information inflates
-  more than ANOVA for both classifiers.
-- **The inflation is not statistically significant.** Many folds are tied,
-  and k-NN + ANOVA has 3 folds where leakage lowered the score. With the
-  Nadeau–Bengio corrected resampled t-test and Holm adjustment, every
-  adjusted p = 1.0.
-- **The leaky selector is not fold-specific.** It sees the same 72 samples in
-  every fold, so it returns one identical feature set across all 15 folds.
-- **Leakage-safe selection is unstable.** Across the 15 training sets (k=50),
-  mean Jaccard is 0.473 (ANOVA) / 0.375 (MI) and the Kuncheva index is
-  0.637 / 0.540. Only 16 (ANOVA) and 13 (MI) features are selected in every
-  fold.
+---
 
-**Consensus experiment.** This shows the primary configuration (k=50, τ=0.6)
-against leakage-safe top-50 on the same folds.
+## 🧠 What this project demonstrates
 
-| Classifier | Selector | Features (mean) | Macro-F1 | Bal. acc. | Nogueira stability (top-50 → consensus) |
-|---|---|---:|---:|---:|---|
-| ID3 | ANOVA | 40.5 | 0.871 | 0.890 | 0.637 → 0.632 |
-| ID3 | MI | 35.4 | 0.869 | 0.889 | 0.540 → 0.579 |
-| k-NN | ANOVA | 40.5 | 0.966 | 0.964 | 0.637 → 0.632 |
-| k-NN | MI | 35.4 | 0.963 | 0.964 | 0.540 → 0.579 |
+<table>
+<tr>
+<td width="50%" valign="top">
 
-- **Fewer features, no detected change.** Mean score differences
-  vs. leakage-safe top-50 range from 0.000 to +0.012, and all Holm-adjusted
-  p = 1.0. ID3 + ANOVA made identical predictions in every fold.
-- **A loss is not ruled out.** The Bonferroni-adjusted intervals reach
-  −0.096, so a loss larger than 0.05 cannot be excluded.
-- **Mixed stability.** Stability rose for MI but not for ANOVA. Plain top-25
-  selection was more stable than either (0.661 / 0.599). Consensus is not
-  shown to be better in general.
+**Machine learning**
 
-These are descriptive results for one dataset and fixed settings. They are
-not population estimates, and they do not show that one classifier or
-selector is better in general.
+- Implemented an **ID3 decision tree from scratch** (information gain, quantile discretisation learned on training folds only)
+- k-NN with train-only standardisation
+- Filter-based feature selection (ANOVA F-test, mutual information)
+- Consensus / nested-CV feature selection (Parvandeh et al., 2020)
+- Feature-stability metrics: **Jaccard, Kuncheva, Nogueira**
 
-## Quick start
+</td>
+<td width="50%" valign="top">
 
-Requires Python 3.12 (also tested on 3.14).
+**Statistics & experimental design**
 
-```bash
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt   # Windows
-# .venv/bin/python -m pip install -r requirements.txt     # macOS/Linux
+- Repeated stratified CV with a **shared fold manifest** for paired comparisons
+- **Nadeau–Bengio corrected resampled t-test** for overlapping CV folds
+- **Holm** / **Bonferroni** multiple-comparison control
+- Pre-registered hyperparameters and primary configuration (no tuning on test data)
+- Honest reporting of non-significant findings and limitations
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Software engineering**
+
+- Modular Python package (`src/leakage_study/`) with clear sub-packages
+- CLI entry points with `--help`, resumable runs, and isolated re-run directories
+- **95 unit, integration, and compatibility tests**
+- **GitHub Actions CI** (dependency checks, compile, test)
+
+</td>
+<td valign="top">
+
+**Reproducibility & data governance**
+
+- SHA-256 verification of raw and processed data
+- Run manifests with config, input, and output hashes
+- Automatic cross-checks that both experiments used the same data, config, and folds
+- Dataset and per-sample predictions kept out of version control (licence and privacy)
+
+</td>
+</tr>
+</table>
+
+---
+
+## 📊 Key results
+
+### 1. Core leakage study: safe vs leaky feature selection
+
+Mean scores over 15 shared outer folds (top-50 features).
+
+| Classifier | Selection        | Macro-F1 safe | Macro-F1 leaky | Bal. acc. safe | Bal. acc. leaky |
+| ---------- | ---------------- | ------------: | -------------: | -------------: | --------------: |
+| ID3        | None (all 7,128) |         0.816 |              — |          0.834 |               — |
+| ID3        | ANOVA            |         0.871 |          0.880 |          0.890 |           0.898 |
+| ID3        | MI               |         0.863 |      **0.891** |          0.880 |       **0.907** |
+| k-NN       | None (all 7,128) |         0.942 |              — |          0.942 |               — |
+| k-NN       | ANOVA            |         0.954 |          0.960 |          0.956 |           0.960 |
+| k-NN       | MI               |         0.960 |      **0.982** |          0.961 |       **0.982** |
+
+<p align="center">
+  <img src="figures/core_leakage_differences.png" alt="Leaky minus safe score differences across folds" width="85%">
+  <br><em>Leaky-minus-safe score differences per fold. Every mean difference is positive, but the fold-to-fold spread is wide.</em>
+</p>
+
+**Findings**
+
+- **Leakage always looked better.** All 8 mean leaky-minus-safe differences were positive (**+0.004 to +0.029**). MI was hit hardest.
+- **But the effect was not statistically significant.** Every Holm-adjusted p-value was **1.0** once fold overlap was accounted for.
+- **Feature selection helps ID3 a lot** (macro-F1 0.816 → 0.871). k-NN is strong even without it (0.942).
+- **Leaky selection is falsely stable.** It sees all 72 labelled samples, so it picks the same features in every fold. Safe top-50 stability was much lower: Jaccard **0.473** (ANOVA) / **0.375** (MI), Kuncheva **0.637** / **0.540**.
+
+<details>
+<summary><b>More figures: performance and stability</b></summary>
+<br>
+<p align="center">
+  <img src="figures/core_performance.png" alt="Core study performance comparison" width="85%">
+  <br><em>Performance across feature-selection conditions.</em>
+</p>
+<p align="center">
+  <img src="figures/core_stability.png" alt="Core study feature-selection stability" width="85%">
+  <br><em>Feature-selection stability across training folds.</em>
+</p>
+</details>
+
+### 2. Consensus feature selection
+
+Primary configuration fixed in advance: **k = 50, τ = 0.6**, compared with leakage-safe top-50 on the same folds.
+
+| Classifier | Selector | Mean features | Macro-F1 | Bal. acc. | Stability\* (top-50 → consensus) |
+| ---------- | -------- | ------------: | -------: | --------: | -------------------------------: |
+| ID3        | ANOVA    |          40.5 |    0.871 |     0.890 |                    0.637 → 0.632 |
+| ID3        | MI       |          35.4 |    0.869 |     0.889 |                    0.540 → 0.579 |
+| k-NN       | ANOVA    |          40.5 |    0.966 |     0.964 |                    0.637 → 0.632 |
+| k-NN       | MI       |          35.4 |    0.963 |     0.964 |                    0.540 → 0.579 |
+
+<sub>\*Nogueira stability. For fixed-size top-k sets it equals the Kuncheva index, which is why the top-50 values match the core study.</sub>
+
+**Findings**
+
+- Consensus used **19–29% fewer features** with differences vs top-50 between **0.000 and +0.012** (all Holm-adjusted p = 1.0).
+- Stability **improved for MI** but **dipped slightly for ANOVA**. Plain top-25 was more stable than either.
+- Bonferroni-adjusted intervals reached **−0.096**, so a loss larger than 0.05 **cannot be ruled out**. The data does not support "consensus is better".
+
+<details>
+<summary><b>Consensus figures</b></summary>
+<br>
+<p align="center">
+  <img src="results/consensus/figures/consensus_macro_f1_vs_features.png" alt="Consensus macro-F1 versus number of selected features" width="80%">
+</p>
+<p align="center">
+  <img src="results/consensus/figures/consensus_stability_vs_features.png" alt="Consensus stability versus feature count" width="80%">
+</p>
+</details>
+
+---
+
+## 🔬 Methodology
+
+```mermaid
+flowchart LR
+    A[Hash-verified dataset<br/>72 × 7,128] --> B[Shared 15-fold manifest<br/>3-fold × 5 repeats, seed 42]
+    B --> C[Core leakage study<br/>safe vs leaky vs none]
+    B --> D[Consensus experiment<br/>5 inner folds, τ threshold]
+    C --> E[Integrity checks<br/>same data, config and folds]
+    D --> E
+    E --> F[Corrected paired tests<br/>tables, figures, manifests]
 ```
 
-Run both research modules and the combined summary:
+| Component        | Setup                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| **Data**         | Golub leukemia gene expression: 72 samples (47 ALL / 25 AML), 7,128 numeric features         |
+| **Evaluation**   | Stratified 3-fold × 5-repeat CV, 15 outer folds shared by every condition (paired design)    |
+| **ID3 (custom)** | Information gain on 3 training-fold quantile bins, max depth 5, min split size 4             |
+| **k-NN**         | k = 3, standardisation fit on the training partition only                                    |
+| **Selectors**    | `SelectKBest` with `f_classif` (ANOVA) and `mutual_info_classif(random_state=42)` (MI)       |
+| **Metrics**      | Macro-F1 and balanced accuracy (the classes are imbalanced)                                  |
+| **Statistics**   | Nadeau–Bengio corrected resampled t-test, Holm adjustment within pre-specified test families |
+
+<details>
+<summary><b>Leakage conditions</b></summary>
+
+- **Safe:** imputation, scaling, feature selection, ID3 discretisation and model fitting are all learned from the outer training partition only.
+- **Leaky (diagnostic):** the selector is fit on all samples and labels, including the held-out fold. Everything else is unchanged so the comparison isolates selection leakage.
+- **No selection:** all 7,128 features with training-only preprocessing.
+- **Stability:** Jaccard and Kuncheva over outer-fold selections, plus a separate 20-subsample experiment.
+
+</details>
+
+<details>
+<summary><b>Consensus procedure</b></summary>
+
+Inside each outer training partition, 5 stratified inner folds each produce a top-k feature set. A feature is kept if it appears in at least `ceil(5τ)` of them. Preprocessing and the classifier are then refit on the full outer training partition and scored once on the untouched outer test fold. `k=50, τ=0.6` is the primary setting. The wider (k, τ) grid is a sensitivity analysis, not a search for the best result.
+
+</details>
+
+---
+
+## 🚀 Quick start
+
+**Requirements:** Python 3.12 (used in CI). Also tested locally with Python 3.14.
+
+<details open>
+<summary><b>macOS / Linux</b></summary>
 
 ```bash
-export PYTHONPATH=src            # PowerShell: $env:PYTHONPATH="src"
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export PYTHONPATH=src
 python src/run_all_experiments.py --download
 ```
 
-`--download` fetches the dataset only if it is absent and rejects any file
-whose SHA-256 differs from the recorded value (see
-[Data and citation](#data-and-citation)). With the committed results present,
-the command verifies them and rebuilds the combined summary; it does not
-rerun anything. A complete fresh run (see [Workflow](#workflow)) takes about
-15 minutes for the core study on a laptop, mostly mutual-information
-estimation, and about 4 minutes for the consensus experiment on 16 cores.
+</details>
 
-## Workflow
+<details>
+<summary><b>Windows PowerShell</b></summary>
 
-```text
-data/raw (hash-checked) -> data/processed/leukemia.csv
-        |                  shared: configs/shared_experiment_config.json
-        |                          configs/outer_fold_manifest.csv (15 folds)
-        +--> core leakage study   ------> results/core/
-        |    (safe / leaky / no selection / stability)
-        +--> consensus experiment ------> results/consensus/
-             (inner-fold consensus; baseline = the core run's safe top-50)
-                       |
-                       +--> combined summary --> results/combined/
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:PYTHONPATH = "src"
+python src/run_all_experiments.py --download
 ```
 
-`src/run_all_experiments.py` runs three steps in order:
+</details>
 
-1. **core**: `run_core_experiments.py`.
-2. **consensus**: `run_consensus_experiment.py`.
-3. **summary**: `summarize_all_experiments.py`.
+- `--download` fetches the dataset only if it is missing and verifies its SHA-256.
+- If registered results already exist, the runner **verifies** them and rebuilds the combined summary instead of re-running.
+- Fresh run time: about **15 min** for the core study (laptop) and **4 min** for the consensus study (16-core machine).
 
-Safeguards:
-
-- **Completed runs are kept.** A module whose output directory already has a
-  `run_manifest.json` is not rerun. Its outputs are checked against the hashes
-  recorded at run time, and the runner stops if any file changed. Recorded
-  files that are not distributed (per-patient predictions) are listed as
-  missing.
-- **Interrupted runs are never overwritten.** A directory with outputs but no
-  manifest stops the runner without writing.
-- **The combined summary is never silently replaced.** It is rebuilt each
-  time. Files with unchanged content are left alone; text is compared with
-  line endings normalized. If content would change, the runner stops unless
-  `--overwrite-summary` is given.
-- **Cross-experiment checks.** Before summarizing, the runner checks that both
-  experiments used the same processed dataset, outer folds and shared
-  configuration, and that consensus reproduced the core leakage-safe
-  baseline fold by fold.
-- **Fresh reruns go to a new root.** For example:
-
-  ```bash
-  python src/run_all_experiments.py --output-root results/reruns/<name>
-  ```
-
-  This writes `core/`, `consensus/` and `combined/` under that root.
-  `results/reruns/` is git-ignored, and the root must be inside the
-  repository. Consensus uses the core run of the same root as its baseline.
-  The summary also reports whether the fresh core results are identical to
-  the registered `results/core/`, which is never modified.
-- **Single modules.** Use `--only core`, `--only consensus` or
-  `--only summary` (repeatable).
-
-Running `src/run_core_experiments.py` directly reruns only stale steps,
-always regenerates the analysis tables in `results/core/`, and writes the
-three core figures to `figures/`. That output is deterministic and identical
-when nothing upstream changed. A step's fingerprint includes the hashes of
-the package modules that implement it, so changing those modules reruns the
-step.
-
-Individual steps (all with `PYTHONPATH=src`, from the repository root):
-
-| Command | What it does |
-|---|---|
-| `python src/run_core_experiments.py [--force] [--output-dir DIR]` | Core study only (resumable) |
-| `python src/run_consensus_experiment.py [--output-dir DIR] [--core-dir DIR]` | Consensus experiment only |
-| `python src/analyze_core_results.py [--output-dir DIR] [--figure-dir DIR]` | Rebuild the core tables and figures from saved runs |
-| `python src/analyze_consensus_results.py [--output-dir DIR]` | Rebuild the consensus tables and figures from saved runs |
-| `python src/summarize_all_experiments.py [--overwrite-summary]` | Rebuild the combined summary |
-| `python src/analyze_phase7_results.py` / `plot_research_results.py` | Earlier descriptive phase-7 analysis and figures |
-
-Every script accepts `--help`.
-
-## Methodology
-
-**Dataset.** 72 samples (47 ALL, 25 AML) × 7,128 numeric features, with no
-missing values, duplicates or constant features. Features are named
-`gene_0001` … `gene_7128` by position; they are not verified gene
-identifiers. Details are in [Data and citation](#data-and-citation).
-
-**Shared protocol.** Stratified 3-fold × 5 repeats = 15 outer folds
-(48 train / 24 test, seed 42), fixed in
-[`configs/outer_fold_manifest.csv`](configs/outer_fold_manifest.csv) and
-used by every condition, so all comparisons are paired by fold. Each sample
-is tested 5 times. All hyper-parameters are fixed in advance in
-[`configs/shared_experiment_config.json`](configs/shared_experiment_config.json)
-and never tuned on held-out data.
-
-**Classifiers.**
-
-- ID3-style tree, implemented in this repository: information gain on
-  3 training-fold quantile bins, maximum depth 5, minimum split size 4.
-- k-NN: `KNeighborsClassifier(n_neighbors=3)` on features standardized with
-  training-fold statistics.
-
-**Feature selection.** scikit-learn `SelectKBest` with `f_classif` (ANOVA
-F-test) or `mutual_info_classif(random_state=42)`.
-
-**Core leakage study.**
-
-- **Safe condition.** In every outer fold, imputation, scaling, feature
-  selection, ID3 discretization and the classifier are fitted on the training
-  rows only (k=50).
-- **Leaky condition (diagnostic control).** Identical, except the selector is
-  fitted on all 72 rows and labels, including the held-out fold. This isolates
-  selection leakage; it is not a valid way to evaluate a model.
-- **Baseline.** All 7,128 features, with the same training-only
-  preprocessing.
-- **Stability.** Pairwise Jaccard and Kuncheva indices over the 15
-  training-fold feature sets (k=50), plus 20 stratified 75% subsamples
-  (k=100).
-
-**Consensus experiment.** This is an empirical application of consensus
-nested cross-validation (Parvandeh et al., 2020), not a new algorithm. Its
-configuration was fixed before the first run in
-[`configs/consensus_experiment_config.json`](configs/consensus_experiment_config.json).
-
-- **Inner resampling.** Each outer training partition is split into 5
-  stratified inner folds (`random_state = 42 + global_fold`). Preprocessing
-  and the selector are fitted on each inner-training subset (about 38
-  samples). The inner validation samples are not used, and nothing is tuned.
-- **Consensus subset.** Features in at least ⌈5τ⌉ of the 5 inner top-k sets.
-  Subset sizes vary, and can exceed k when τ = 0.4.
-- **Configurations.** The primary configuration is k=50, τ=0.6. The grid
-  k ∈ {10, 25, 50, 100}, τ ∈ {0.4, 0.6, 0.8, 1.0} is a sensitivity analysis
-  and is not used to pick a winner.
-- **Empty-set fallback.** Fixed in advance: keep the features with the
-  largest inner count, truncated to k by mean inner rank. It was never
-  triggered (0 of 960 consensus sets).
-- **Final model.** Preprocessing and the classifier are refitted on the full
-  outer training partition and evaluated once on the untouched outer test
-  fold. Classifier settings are unchanged.
-
-**Statistics.** Macro-F1 and balanced accuracy. Paired fold differences are
-tested with the Nadeau–Bengio corrected resampled t-test (variance inflated
-by 1/J + n_test/n_train, J=15). The correction only approximates the
-dependence between overlapping folds, so p-values are approximate and power
-is low. Holm adjustment is applied within each family:
-
-- core leakage, 8 tests;
-- core selection vs. baseline, 8 tests;
-- consensus primary, 8 tests;
-- consensus sensitivity, 128 tests.
-
-Families are never pooled across experiments. Consensus stability uses
-Nogueira's estimator, which handles variable subset sizes. Its intervals
-assume independent resamples and are nominal here. The 0.05
-material-degradation margin is an analyst choice, used descriptively.
-
-## Outputs
-
-| Path | Contents |
-|---|---|
-| `results/core/core_performance_summary.csv` | Mean, SD and pooled out-of-fold score per classifier, selector and condition |
-| `results/core/core_paired_contrasts.csv` | Leaky − safe and safe − baseline differences, corrected t, Holm-adjusted p |
-| `results/core/core_stability_summary.csv` | Jaccard and Kuncheva statistics |
-| `results/core/core_*_results.csv`, `*_selected_features.csv` | Per-fold metrics and selected features |
-| `results/core/run_manifest.json`, `steps.json` | Provenance: config, dataset hashes, packages, output hashes, Git commit |
-| `results/consensus/consensus_performance_summary.csv` | Consensus and standard top-k performance, feature counts, stability |
-| `results/consensus/consensus_paired_differences.csv` | Differences vs. leakage-safe top-50, by family, with intervals |
-| `results/consensus/consensus_stability_outer.csv`, `_inner.csv` | Stability of final and inner feature sets |
-| `results/consensus/consensus_selected_sets.csv`, `consensus_inner_*` | Feature sets and inner split indices (no labels) |
-| `results/consensus/figures/` | Performance and stability vs. feature count; primary paired differences |
-| `results/consensus/run_manifest.json` | Consensus provenance, including per-file source hashes |
-| `results/combined/` | Side-by-side summary report, CSVs and figure of both experiments |
-| `results/tables/` | Canonical `shared_3x5_*` tables and phase-7 analysis tables (see below) |
-| `figures/` | The three core figures used by the manuscript |
-
-Per-sample prediction files (`*predictions.csv`) repeat each sample's class
-label, so they are regenerated locally and not distributed.
-
-The committed `results/core/` and `results/consensus/` runs were produced on
-2026-10-25 from an earlier revision of this code. A complete fresh run from a
-clean commit reproduced every committed table, figure and selected feature
-set. The only differences were the per-fold runtime column
-(`fit_predict_seconds`) and provenance or path labels.
-
-`results/tables/` holds the canonical `shared_3x5_*` tables, which the core
-runner compares new runs against. It also holds the outputs of an earlier
-descriptive analysis of the same folds: `analyze_phase7_results.py`
-(bootstrap intervals) and `plot_research_results.py`. Those two modules are
-kept because the test suite verifies them against these tables.
-
-## Manuscript
-
-The conference manuscript, `conference_paper.tex`, is a private local file
-and is git-ignored, so it is not part of the public repository. Its number
-macros and results tables were generated from the saved results by
-`analyze_core_results.write_latex` and `analyze_consensus_results.latex_fragments`.
-When the file is present, `tests/test_conference_paper.py` regenerates them
-and fails if the paper and `results/` disagree. It also checks that the
-figures in `figures/` are the ones recorded for the core run, and that every
-reference, citation and macro resolves. Without the file those tests are
-skipped.
-
-## Repository layout
-
-```text
-configs/                Shared and consensus configurations, 15-fold outer manifest
-data/                   Local dataset files only (git-ignored, never published)
-figures/                The three core figures (also used by the manuscript)
-results/
-  core/                 Core leakage study outputs
-  consensus/            Consensus experiment outputs
-  combined/             Combined summary of both (derived from saved outputs)
-  tables/               Canonical shared_3x5 tables and phase-7 analysis tables
-src/
-  leakage_study/        The implementation (importable package)
-    paths.py            Repository locations
-    config.py           Shared experiment settings (seed, folds, k, tree, k-NN)
-    folds.py            Outer-fold creation, validation and manifest
-    provenance.py       File hashes, Git revision, package versions
-    statistics.py       Corrected resampled t, Holm, corrected intervals
-    data/               download.py, prepare.py, loading.py
-    models/             id3.py (ID3-style tree), knn.py (k-NN pipeline)
-    selection/          univariate.py (ANOVA, MI), consensus.py (inner-fold consensus)
-    stability/          pairwise.py (Jaccard, Kuncheva), nogueira.py
-    experiments/        records.py, id3_leakage.py, id3_report.py, id3_run.py,
-                        knn_leakage.py, baseline.py, stability.py, core_steps.py,
-                        core_canonical.py, consensus_folds.py, consensus_baseline.py,
-                        consensus_manifest.py, consensus_run.py
-    analysis/           core_*.py, consensus_*.py, combined_*.py, phase7_*.py
-  *.py                  Command-line entry points (see below)
-tests/                  Unit tests, data-gated integration tests, helpers.py
-```
-
-The package holds all logic. Each analysis is split into inputs and
-validation, tables, figures, LaTeX or report, and a pipeline module that
-writes the outputs. Dependencies point inward: entry points import the
-package, and the package never imports an entry point (checked by
-`tests/test_compatibility.py`).
-
-The scripts in `src/` are thin entry points. They keep their historical
-module names, constants and functions, so existing commands and imports keep
-working:
-
-| Script in `src/` | Purpose | Implementation |
-|---|---|---|
-| `run_all_experiments.py` | Unified entry point: core, consensus, combined summary | (orchestration) |
-| `run_core_experiments.py` | Core study (resumable steps, run manifest) | `experiments/core_steps.py`, `core_canonical.py` |
-| `run_id3_experiment.py` | ID3 safe/leaky experiment | `models/id3.py`, `experiments/id3_*.py` |
-| `compare_leakage.py` | k-NN safe/leaky experiment | `models/knn.py`, `experiments/knn_leakage.py` |
-| `run_baseline_experiment.py` | No-selection baseline | `experiments/baseline.py` |
-| `run_stability_experiment.py` | Jaccard and Kuncheva stability | `experiments/stability.py` |
-| `analyze_core_results.py` | Core tables, statistics, figures | `analysis/core_*.py` |
-| `run_consensus_experiment.py` | Consensus experiment | `experiments/consensus_*.py` |
-| `analyze_consensus_results.py` | Consensus tables, statistics, stability, figures | `analysis/consensus_*.py` |
-| `summarize_all_experiments.py` | Integrity checks and combined summary | `analysis/combined_*.py` |
-| `download_leukemia.py`, `prepare_leukemia.py` | Dataset download (hash-checked) and preparation | `data/download.py`, `data/prepare.py` |
-| `analyze_phase7_results.py`, `plot_research_results.py` | Earlier descriptive analysis of the canonical tables | `analysis/phase7_*.py` |
-| `experiment_config.py`, `leukemia_data.py`, `consensus_selection.py`, `nogueira_stability.py`, `stability_metrics.py` | Import-compatible names for library code | `config.py`, `folds.py`, `data/loading.py`, `selection/`, `stability/` |
-
-## Tests and CI
+To reproduce everything into a separate folder without touching the saved results:
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -p 'test_*.py'
+python src/run_all_experiments.py --output-root results/reruns/my-verification-run --download
 ```
 
-95 tests run. All pass with the local dataset and the private manuscript
-present. On a clean clone (as in CI), 85 pass and 10 are skipped: 5 need the
-dataset and 5 need the manuscript. A single module can also be run with
-`python -m unittest tests.test_consensus`.
+<details>
+<summary><b>Run individual steps</b></summary>
 
-| Test module | Covers |
-|---|---|
-| `test_id3_and_configuration.py` | ID3 entropy, information gain, tree growth; import safety |
-| `test_outer_folds.py` | Shared outer-fold manifest: determinism, completeness, reuse |
-| `test_leakage_boundaries.py`, `test_knn_pipeline.py` | Selection and preprocessing never fit on test rows; safe vs. leaky k-NN |
-| `test_dataset_and_stability.py` | Dataset validation; Jaccard and Kuncheva |
-| `test_core_pipeline.py`, `test_core_real_data.py` | Metrics, baseline, corrected t and Holm; real-data reproduction |
-| `test_consensus.py`, `test_consensus_isolation.py` | Consensus construction, fallback, determinism, outer-test isolation |
-| `test_nogueira_stability.py` | Nogueira estimator and variance |
-| `test_run_all_experiments.py`, `test_summary_publishing.py`, `test_combined_summary.py` | Unified runner no-overwrite rules, integrity checks, combined summary |
-| `test_phase9b_analysis.py`, `test_plot_research_results.py` | Phase-7 analysis and figures |
-| `test_conference_paper.py` | Agreement between the manuscript and the saved results |
-| `test_compatibility.py` | Entry-point names, `--help` of every script, dependency direction |
+From the repository root with `PYTHONPATH=src` (every script supports `--help`):
 
-Shared setup and synthetic fixtures live in `tests/helpers.py`.
+| Command                                                                      | Purpose                                   |
+| ---------------------------------------------------------------------------- | ----------------------------------------- |
+| `python src/run_core_experiments.py [--force] [--output-dir DIR]`            | Run or resume the core study              |
+| `python src/run_consensus_experiment.py [--output-dir DIR] [--core-dir DIR]` | Run the consensus experiment              |
+| `python src/analyze_core_results.py [--output-dir DIR] [--figure-dir DIR]`   | Rebuild core tables and figures           |
+| `python src/analyze_consensus_results.py [--output-dir DIR]`                 | Rebuild consensus tables and figures      |
+| `python src/summarize_all_experiments.py [--overwrite-summary]`              | Validate and rebuild the combined summary |
 
-GitHub Actions runs the suite on every push and pull request to `main`
-([workflow](.github/workflows/tests.yml)). CI never downloads the dataset.
+</details>
 
-## Limitations
+---
 
-- One small, easily separable dataset; no external validation cohort.
-- Repeated-CV folds share samples, so they are dependent; p-values and
-  intervals are approximate and power is low.
-- Feature names are positional, so no biological interpretation is
-  possible. No ground-truth relevant genes exist, so no false-positive gene
-  rates are reported.
-- No sample, batch or patient metadata are available.
-- The leaky pipeline is a diagnostic control only.
-- Consensus selection detected no performance difference, but cannot rule
-  out a loss of more than 0.05. Its Nogueira intervals are nominal, ID3 and
-  k-NN received identical consensus subsets, and the 15 non-primary
-  configurations are exploratory.
-- Random Forest importance, sequential forward selection, extra datasets and
-  nested hyper-parameter tuning were out of scope.
-
-## Data and citation
-
-The dataset is **not included** in this repository and must never be
-committed or redistributed. The experiments use the Stanford CASI mirror
-`leukemia_big.csv`; its source page states no license, so its
-redistribution terms are unresolved.
-
-| Item | Value |
-|---|---|
-| Source page | <https://hastie.su.domains/CASI_files/DATA/leukemia.html> |
-| Direct file | <https://hastie.su.domains/CASI_files/DATA/leukemia_big.csv> |
-| Raw SHA-256 | `35e84928da625da0787efb31a451dedbdf390e821a94ef74b7b7ab6cab9466d4` (6,364,027 bytes) |
-| Raw format | 7,129 rows × 72 columns, no header; row 1 = class labels (ALL/AML) |
-| Processed SHA-256 (LF line endings) | `21ea525a9a66b19945d2f7d2788c9d83373eaafd4ffdafe00a3f959a6b677fce` |
-| Processed format | 72 rows × 7,129 columns: `gene_0001` … `gene_7128` (positional) + `target` |
+## ✅ Testing and CI
 
 ```bash
-python src/download_leukemia.py      # downloads to data/raw/ and verifies SHA-256
-python src/prepare_leukemia.py       # writes data/processed/leukemia.csv
+PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py"
 ```
 
-To use a copy obtained another way, place it at `data/raw/leukemia_big.csv`
-and run `python src/download_leukemia.py --verify-only`.
+- **95 tests** covering selectors, stability metrics, the ID3 implementation, experiment integrity, and backward-compatible CLIs.
+- On a clean clone (no local dataset), expect **85 passed, 10 skipped**. The skipped tests need the local dataset or a private manuscript file.
+- [GitHub Actions](.github/workflows/tests.yml) runs on every push and pull request to `main`: install, dependency check, compile, test (Ubuntu, Python 3.12).
 
-The source states that the matrix was transformed upstream and that the
-exact transformation is lost. Every sample has a mean of about 0 and an SD of
-about 1 across genes. This per-sample normalization uses no other sample, so
-it cannot leak information across folds.
+---
 
-There is no published paper for this repository yet; cite the repository
-itself. The underlying study and the consensus method are:
+## 📁 Project structure
 
-> Golub, T. R. et al. (1999). Molecular classification of cancer: class
-> discovery and class prediction by gene expression monitoring. *Science*,
-> 286(5439), 531–537. <https://doi.org/10.1126/science.286.5439.531>
->
-> Parvandeh, S., Yeh, H.-W., Paulus, M. P., & McKinney, B. A. (2020).
-> Consensus features nested cross-validation. *Bioinformatics*, 36(10),
-> 3093–3098. <https://doi.org/10.1093/bioinformatics/btaa046>
+```text
+.
+├── configs/                  # Pre-specified hyperparameters and the shared fold manifest
+├── src/leakage_study/
+│   ├── data/                 # Download, hash-verify, prepare and load the dataset
+│   ├── models/               # From-scratch ID3 and the k-NN wrapper
+│   ├── selection/            # ANOVA, MI and consensus selection
+│   ├── stability/            # Jaccard, Kuncheva and Nogueira metrics
+│   ├── experiments/          # Experiment runners and run manifests
+│   └── analysis/             # Statistical tests, tables, figures and reports
+├── src/*.py                  # CLI entry points
+├── results/                  # core/, consensus/, combined/ outputs and manifests
+├── figures/                  # Core study figures
+├── tests/                    # Unit, integration and compatibility tests
+└── .github/workflows/        # CI
+```
+
+<details>
+<summary><b>Output files</b></summary>
+
+| Path                                                  | Contents                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------ |
+| `results/core/core_performance_summary.csv`           | Core performance means and standard deviations               |
+| `results/core/core_paired_contrasts.csv`              | Safe vs leaky vs baseline contrasts with adjusted tests      |
+| `results/core/core_stability_summary.csv`             | Jaccard and Kuncheva stability                               |
+| `results/consensus/consensus_performance_summary.csv` | Consensus vs top-k performance, feature counts and stability |
+| `results/consensus/consensus_paired_differences.csv`  | Paired differences and intervals                             |
+| `results/consensus/consensus_stability_outer.csv`     | Outer-fold consensus stability                               |
+| `results/combined/`                                   | Combined summary tables, report and figures                  |
+
+Per-sample prediction files are not committed because they repeat sample labels. They can be regenerated locally.
+
+</details>
+
+---
+
+## 🚧 Limitations
+
+- **One small dataset** (n = 72) with no external validation cohort.
+- Repeated-CV folds share samples, so p-values and intervals are **approximate** and statistical power is limited.
+- Feature names (`gene_0001`, …) are positional labels, **not verified gene identifiers**, so no biological claims are made.
+- Random-forest importance, wrapper methods (e.g. sequential forward selection), more datasets and nested hyperparameter tuning were out of scope.
+
+## 🔭 Future work
+
+- Repeat the study on several public high-dimensional datasets to see whether the leakage effect becomes detectable with more power.
+- Add embedded and wrapper selectors (L1 / random-forest importance, sequential forward selection).
+- Add nested hyperparameter tuning to measure tuning leakage alongside selection leakage.
+
+## 💡 What I learned
+
+- A positive score difference is not the same as a real effect. Accounting for fold overlap changed the conclusion completely.
+- In p ≫ n settings, **every** fitted step (imputation, scaling, discretisation, selection) has to live inside the CV loop.
+- Reproducibility is engineering work: fixed fold manifests, hashes and integrity checks caught mismatches that would otherwise have gone unnoticed.
+- Reporting a null result clearly is more useful, and more honest, than tuning until something looks significant.
+
+---
+
+If you found this useful, a ⭐ on the repository is appreciated.
