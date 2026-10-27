@@ -1,0 +1,25 @@
+experiment,family,contrast,classifier,selector,metric,folds,mean_difference,folds_positive,folds_zero,folds_negative,corrected_t,corrected_p,holm_p,family_size,source,ci_low_bonferroni,ci_high_bonferroni,holm_significant_at_0.05
+core,leakage,leaky - safe,ID3,ANOVA,Macro-F1,15,0.0090973763100687,3,12,0,0.6369526733399626,0.5344331590801464,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,ID3,ANOVA,Balanced accuracy,15,0.0083333333333333,3,12,0,0.5967586000294107,0.5601957481702676,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,ID3,MI,Macro-F1,15,0.0287691303257963,5,10,0,0.7452490579586093,0.4684489366513295,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,ID3,MI,Balanced accuracy,15,0.0273148148148148,5,10,0,0.7053381992693065,0.4921694757987477,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,k-NN,ANOVA,Macro-F1,15,0.0058782708260886,5,7,3,0.1691458640114134,0.868101512048644,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,k-NN,ANOVA,Balanced accuracy,15,0.0038425925925925,5,7,3,0.1090841929820884,0.9146838256278677,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,k-NN,MI,Macro-F1,15,0.0214619790568557,7,8,0,1.199151676134958,0.2503719685000937,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,leakage,leaky - safe,k-NN,MI,Balanced accuracy,15,0.0215277777777777,7,8,0,1.1190325307668094,0.2819591773107738,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,ID3,ANOVA,Macro-F1,15,0.0552411997970114,10,3,2,0.864762353315663,0.4017441393521554,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,ID3,ANOVA,Balanced accuracy,15,0.0558796296296296,10,3,2,1.025592445201337,0.322478933412087,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,ID3,MI,Macro-F1,15,0.0468066236204998,11,4,0,0.9271762761042724,0.3695440510927086,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,ID3,MI,Balanced accuracy,15,0.045787037037037,11,4,0,1.2407566892452964,0.235086074511961,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,k-NN,ANOVA,Macro-F1,15,0.0123110482570598,6,3,6,0.2457429317093798,0.8094472773737567,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,k-NN,ANOVA,Balanced accuracy,15,0.0146759259259259,6,3,6,0.300158229820441,0.768467188847919,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,k-NN,MI,Macro-F1,15,0.0183672128212889,7,3,5,0.4140767212632557,0.6850918962881435,1.0,8,results/core/core_paired_contrasts.csv,,,False
+core,selection_vs_baseline,safe - baseline,k-NN,MI,Balanced accuracy,15,0.0189814814814814,7,3,5,0.4916821810194309,0.6305632263323829,1.0,8,results/core/core_paired_contrasts.csv,,,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",ID3,ANOVA,Balanced accuracy,15,0.0,0,15,0,,,,8,results/consensus/consensus_paired_differences.csv,0.0,0.0,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",ID3,ANOVA,Macro-F1,15,0.0,0,15,0,,,,8,results/consensus/consensus_paired_differences.csv,0.0,0.0,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",ID3,MI,Balanced accuracy,15,0.0098148148148148,2,12,1,0.3598638547203992,0.7243196041256952,1.0,8,results/consensus/consensus_paired_differences.csv,-0.0778301581146354,0.097459787744265,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",ID3,MI,Macro-F1,15,0.0065266614812894,2,12,1,0.2942792849502244,0.7728626249486052,1.0,8,results/consensus/consensus_paired_differences.csv,-0.0647446129526032,0.0777979359151821,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",k-NN,ANOVA,Balanced accuracy,15,0.0080092592592592,6,6,3,0.2804473935098621,0.7832358478162744,1.0,8,results/consensus/consensus_paired_differences.csv,-0.0837656730921529,0.0997841916106714,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",k-NN,ANOVA,Macro-F1,15,0.011982090490155,6,6,3,0.4824456545550837,0.636945384930679,1.0,8,results/consensus/consensus_paired_differences.csv,-0.0678297498656103,0.0917939308459203,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",k-NN,MI,Balanced accuracy,15,0.0032407407407407,5,7,3,0.1048694392327705,0.9179670591035444,1.0,8,results/consensus/consensus_paired_differences.csv,-0.0960659413962533,0.1025474228777348,False
+consensus,primary,"consensus (k=50, tau=0.6) - safe top-50",k-NN,MI,Macro-F1,15,0.0025633640552995,5,7,3,0.0834352706439508,0.9346867180197124,1.0,8,results/consensus/consensus_paired_differences.csv,-0.0961654090710488,0.1012921371816479,False
