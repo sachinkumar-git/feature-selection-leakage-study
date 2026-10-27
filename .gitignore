@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments and local configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+.python-version
+
+# Editor and OS artifacts
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Dataset files: the license is unresolved, so they are never published.
+/data/
+
+# Per-sample outputs repeat the dataset's class labels, so they follow the
+# dataset's redistribution status. They are regenerated locally.
+results/**/*predictions.csv
+results/tables/*patient*.csv
+
+# Local verification reruns of the unified workflow (--output-root)
+results/reruns/
+
+# Private material: manuscript drafts and internal project reports
+paper/
+reports/
+PROJECT_AUDIT.md
+
+# Secrets and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets.*
+.netrc
+
+# LaTeX build intermediates
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+
+# Temporary outputs
+*.log
+*.tmp
+*.swp
+
+
+# Private conference manuscript
+/conference_paper.tex
