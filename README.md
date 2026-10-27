@@ -41,7 +41,7 @@ I built an end-to-end experimental pipeline that compares **leakage-safe** and *
 
 ---
 
-## 🧠 What this project demonstrates
+## What this project demonstrates
 
 <table>
 <tr>
@@ -207,7 +207,7 @@ Inside each outer training partition, 5 stratified inner folds each produce a to
 
 ---
 
-## 🚀 Quick start
+## Quick start
 
 **Requirements:** Python 3.12 (used in CI). Also tested locally with Python 3.14.
 
@@ -264,7 +264,7 @@ From the repository root with `PYTHONPATH=src` (every script supports `--help`):
 
 ---
 
-## ✅ Testing and CI
+## Testing and CI
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py"
@@ -276,7 +276,7 @@ PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py"
 
 ---
 
-## 📁 Project structure
+## Project structure
 
 ```text
 .
@@ -314,20 +314,20 @@ Per-sample prediction files are not committed because they repeat sample labels.
 
 ---
 
-## 🚧 Limitations
+## Limitations
 
 - **One small dataset** (n = 72) with no external validation cohort.
 - Repeated-CV folds share samples, so p-values and intervals are **approximate** and statistical power is limited.
 - Feature names (`gene_0001`, …) are positional labels, **not verified gene identifiers**, so no biological claims are made.
 - Random-forest importance, wrapper methods (e.g. sequential forward selection), more datasets and nested hyperparameter tuning were out of scope.
 
-## 🔭 Future work
+## Future work
 
 - Repeat the study on several public high-dimensional datasets to see whether the leakage effect becomes detectable with more power.
 - Add embedded and wrapper selectors (L1 / random-forest importance, sequential forward selection).
 - Add nested hyperparameter tuning to measure tuning leakage alongside selection leakage.
 
-## 💡 What I learned
+## What I learned
 
 - A positive score difference is not the same as a real effect. Accounting for fold overlap changed the conclusion completely.
 - In p ≫ n settings, **every** fitted step (imputation, scaling, discretisation, selection) has to live inside the CV loop.
