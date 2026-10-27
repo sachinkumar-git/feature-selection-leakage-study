@@ -1,0 +1,5 @@
+selector,condition,folds,id3_vs_knn_identical_folds,id3_vs_knn_mean_jaccard,distinct_sets_id3,distinct_sets_knn,stability_vs_id3_identical_folds,safe_vs_leaky_mean_jaccard,safe_vs_leaky_mean_shared,safe_vs_leaky_min_shared,safe_vs_leaky_max_shared
+ANOVA,safe,15,15,1.0,15,15,15.0,0.5945844129977522,37.2,33.0,41.0
+ANOVA,leaky,15,15,1.0,1,1,,,,,
+MI,safe,15,15,1.0,15,15,15.0,0.48109004881599493,32.4,27.0,37.0
+MI,leaky,15,15,1.0,1,1,,,,,
