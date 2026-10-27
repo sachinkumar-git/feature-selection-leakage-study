@@ -1,0 +1,65 @@
+{
+  "id3": {
+    "fingerprint": "c35b92f9edd45139077874ce0ee0463a28377dd3328707a78f6af4a57566b4c4",
+    "seconds": 1035.71,
+    "completed_utc": "2026-10-25T13:55:06.514083+00:00",
+    "outputs": {
+      "results\\core\\core_id3_results.csv": "913f46ba1f0d894a4a315aff0df286501290c671ef8d37b93c73400707472d99",
+      "results\\core\\core_id3_summary.csv": "8cdce2b6354f4de5d2815cf3d2482c97a64d93959fb58a366c80047da0d41870",
+      "results\\core\\core_id3_selected_features.csv": "adce6f502ec506db6a6b75711802e5ff04081cd88461464825f4330f842e8898",
+      "results\\core\\core_id3_predictions.csv": "678202eabcf5dd52dcb9f4004b55c274400ee1b8401a96aa8653b4bdeb4a5a95",
+      "results\\core\\core_id3_confusion_matrices.csv": "61d15b2c352d6856d12e3923137eee8ee2d2a95fa80c9f7f4308c389809917aa"
+    }
+  },
+  "knn": {
+    "fingerprint": "2506903d21cd661f0e5f773ffce23a41f97030ac25069c2cf1cddc282a6a2499",
+    "seconds": 458.61,
+    "completed_utc": "2026-10-25T14:02:45.206945+00:00",
+    "outputs": {
+      "results\\core\\core_knn_results.csv": "759ca937c2f86527649ab7c068c869fe0db28d9ce33ba67420228ba8afd5bba8",
+      "results\\core\\core_knn_summary.csv": "ab325c12dc7e109a99b263accf10db5aecfe75e757077e52fe6291104bd39a8f",
+      "results\\core\\core_knn_selected_features.csv": "5faaae66d33052847c244941dcd5785db6b7e2978267898136710ddd6555fbab",
+      "results\\core\\core_knn_predictions.csv": "bee52d05a8b40e8dfaad612a7516915830aa73db0f414d4e793020cadfd1d492",
+      "results\\core\\core_knn_confusion_matrices.csv": "6c442da7478bcaf742c6210e4b69c4adeeb179e3a2dd00a25e69d8fd905860fe"
+    }
+  },
+  "baseline": {
+    "fingerprint": "47131885c310067f553b9b72c740a17d1c0d58d77d41116e917727a19344ec68",
+    "seconds": 12.0,
+    "completed_utc": "2026-10-25T14:02:57.289235+00:00",
+    "outputs": {
+      "results\\core\\core_baseline_results.csv": "1afe5c6bac2415e93c05463ea0df9bd825d8681477c4f367eee98c6f17bbdad9",
+      "results\\core\\core_baseline_predictions.csv": "80268af7c939dd4903273719cd322c4362b8d575433398c1d4965cfd12861429",
+      "results\\core\\core_baseline_confusion_matrices.csv": "b5d69bc187e7bdd65a88ea662262a9b58eee34e624091143725362945191f484"
+    }
+  },
+  "stability": {
+    "fingerprint": "9b4162a042a3070a0084c67f57632347c41c0e3f6a4f5bc0b37b2228ed28ff11",
+    "seconds": 274.09,
+    "completed_utc": "2026-10-25T14:07:31.443477+00:00",
+    "outputs": {
+      "results\\core\\core_stability_selected_sets.csv": "bb56cfb5bcf0baf39393dac8594adc20511d6e69a6b536ee2aada98d276af13d",
+      "results\\core\\core_stability_pairwise.csv": "fd2ec9e3f01427a331df1bcb8389bfbfd27512ce3db16122e59716df4bbc47aa",
+      "results\\core\\core_stability_summary.csv": "f8dac70d8275eacaa435221edcf4b0d31081fd086a329ab4b133a0f581199ecf",
+      "results\\core\\core_stability_selection_frequency.csv": "6121b7bfe495e8b72d1352631f9ff0503b3202e1ff2eb7596d566d362e956ca3"
+    }
+  },
+  "analysis": {
+    "fingerprint": "05285702cb19bdc16c0dbd6491fdd97a1c729bf0d6cbf3315e994fbb9ad07c83",
+    "seconds": 1.41,
+    "completed_utc": "2026-10-25T14:07:32.914536+00:00",
+    "outputs": {
+      "results\\core\\core_fold_results.csv": "ab4c87d5d9c1512267f8e4a5eec78f1f217eb5f9d9031151c0b2e4be1d173f15",
+      "results\\core\\core_performance_summary.csv": "24a34d3bb1bfeedc9f3a5d0629edc5e315db13eef1234d6a7030a14b3ed1a89d",
+      "results\\core\\core_paired_contrasts.csv": "69454f195c31137ba25bdc4b4604433de89fdc32b0ab4ea87adee73b607bce96",
+      "results\\core\\core_selection_consistency.csv": "83aba178d2fca974d45e6b11d05db39793b355bccb0ad69d35a07bf56d60d7b1",
+      "reports\\figures\\core_performance.png": "1553c6931fc202adfad16c8354f633107632e0e32dd6f274c8764d9f701a5f46",
+      "reports\\figures\\core_leakage_differences.png": "32dbfb455055d1fb52350cd7dfb19b0a22b34e23ef5b76f8d6d2c6953405acf7",
+      "reports\\figures\\core_stability.png": "5b5d507929c76d4113df5b8eded754a4411752238c121ad7ded299fe0a2dd0b4",
+      "paper\\generated\\table_performance.tex": "a89b96703db83bbe7165915f46d068c4e8cf147d2da1fa0e4fae57bb4a6dd0ce",
+      "paper\\generated\\table_leakage.tex": "2f727d2bbfbf731bce11dd9ee87a70f39b627019c2437e9f9b0cdee129a7084d",
+      "paper\\generated\\table_stability.tex": "4f34060da27e5aec0da8d27cdc8b641cdcb86ead8cc20ad2f368164a71fc1efe",
+      "paper\\generated\\numbers.tex": "26474fa34eb8f4f1a7d1528ef2c9b55b253d6551c2a0215b573697fb5052bffb"
+    }
+  }
+}
