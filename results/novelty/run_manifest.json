@@ -1,0 +1,98 @@
+{
+  "reps": 20,
+  "cells": 1560,
+  "folds_per_cell": 15,
+  "runtime_seconds": 753.6,
+  "config": {
+    "seed": 42,
+    "outer_splits": 3,
+    "outer_repeats": 5,
+    "selected_features": 50,
+    "discretization_bins": 3,
+    "id3_max_depth": 5,
+    "id3_min_samples_split": 4,
+    "knn_neighbors": 3,
+    "datasets": [
+      "golub",
+      "colon",
+      "prostate"
+    ],
+    "classifiers": [
+      "ID3",
+      "k-NN"
+    ],
+    "selectors": [
+      "ANOVA"
+    ],
+    "mi_datasets": [
+      "golub",
+      "colon"
+    ],
+    "mi_experiments": [],
+    "reps": 20,
+    "quick_reps": 3,
+    "cv_seed_base": 42,
+    "corruption_seed_base": 1000,
+    "subsample_seed_base": 2000,
+    "signal_levels": [
+      "real",
+      "flip10",
+      "flip30",
+      "shuffled"
+    ],
+    "sample_sizes": [
+      20,
+      30,
+      40,
+      50,
+      "full"
+    ],
+    "min_per_class": 4,
+    "feature_counts": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 42,
+    "ci_level": 0.95,
+    "chance_band": [
+      0.4,
+      0.6
+    ],
+    "extra_checks": [
+      {
+        "dataset": "golub",
+        "classifier": "k-NN",
+        "selector": "ANOVA",
+        "experiment": "signal",
+        "level": "shuffled",
+        "reps": 100
+      },
+      {
+        "dataset": "golub",
+        "classifier": "ID3",
+        "selector": "ANOVA",
+        "experiment": "sample_size",
+        "level": "50",
+        "reps": 100
+      }
+    ],
+    "status": "novelty sweeps (signal, sample size, feature count); rep r uses CV seed cv_seed_base + r, so rep 0 with real labels, full n and k = 50 is the published 3x5 protocol"
+  },
+  "dataset_sha256": {
+    "golub": "27056588b3d5baf44982f899af92cbeb5114dcc0bfa68bae9afd7bc10f7006e8",
+    "colon": "3d9329c38c47efae9f0bdcd4342a0d494531fb7a97deb6dc9fe4899419044664",
+    "prostate": "37aa3ab50baa19e3a8825c6f2ca338e3eb5d2f64b9efb1a943d81cc4e6f28095"
+  },
+  "git_revision": "5e14c2074fd5fe059866514b81a45b04de25f187",
+  "packages": {
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "matplotlib": "3.11.2"
+  },
+  "chance_check_passed": true
+}

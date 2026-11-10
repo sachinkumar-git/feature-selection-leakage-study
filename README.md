@@ -247,6 +247,21 @@ To reproduce everything into a separate folder without touching the saved result
 python src/run_all_experiments.py --output-root results/reruns/my-verification-run --download
 ```
 
+**"When does leakage matter?" sweeps (3 datasets, signal / n / k).** One command
+downloads and verifies the colon and prostate datasets (Golub must already be
+present, see above), then runs every sweep, figure and table into
+`results/novelty/` (about 13 min on 16 cores):
+
+```bash
+python data/download_datasets.py && python src/run_novelty_experiments.py
+```
+
+Findings: [`results/novelty/SUMMARY.md`](results/novelty/SUMMARY.md). Datasets:
+[`data/DATASETS.md`](data/DATASETS.md). Settings:
+`configs/novelty_experiment_config.json`. The runner refuses to write into a
+non-empty directory, so use `--output-dir results/reruns/novelty` to rerun it
+alongside the saved results.
+
 <details>
 <summary><b>Run individual steps</b></summary>
 

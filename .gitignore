@@ -22,7 +22,11 @@ env/
 .idea/
 
 # Dataset files: the license is unresolved, so they are never published.
-/data/
+# Only the download script, its documentation and the hash record are tracked.
+/data/*
+!/data/download_datasets.py
+!/data/DATASETS.md
+!/data/dataset_hashes.json
 
 # Per-sample outputs repeat the dataset's class labels, so they follow the
 # dataset's redistribution status. They are regenerated locally.

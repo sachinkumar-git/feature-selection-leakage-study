@@ -1,0 +1,53 @@
+{
+  "colon": {
+    "csv": "data/processed/colon.csv",
+    "csv_sha256": "3d9329c38c47efae9f0bdcd4342a0d494531fb7a97deb6dc9fe4899419044664",
+    "shape": [
+      62,
+      2000
+    ],
+    "class_counts": {
+      "normal": 22,
+      "tumor": 40
+    },
+    "label_mapping": {
+      "tumor": 0,
+      "normal": 1
+    },
+    "nan": 0,
+    "inf": 0,
+    "constant_columns": 0,
+    "duplicate_samples": 0,
+    "source_page": "https://stat.cmu.edu/~jiashun/Research/software/GenomicsData/Colon/",
+    "raw_sha256": {
+      "colon.x.txt": "db0b206fea6d90c55d87a901dd44004121e0d4ad1e3a9377f14836d8f33492b9",
+      "colon.y.txt": "dd0f36f9cb28925abea9c11c5d9ebe1ff2b4c573257738527c92a1ece75fd559"
+    }
+  },
+  "prostate": {
+    "csv": "data/processed/prostate.csv",
+    "csv_sha256": "37aa3ab50baa19e3a8825c6f2ca338e3eb5d2f64b9efb1a943d81cc4e6f28095",
+    "shape": [
+      102,
+      12600
+    ],
+    "class_counts": {
+      "normal": 50,
+      "tumor": 52
+    },
+    "label_mapping": {
+      "tumor": 0,
+      "normal": 1
+    },
+    "nan": 0,
+    "inf": 0,
+    "constant_columns": 0,
+    "duplicate_samples": 0,
+    "source_page": "https://stat.cmu.edu/~jiashun/Research/software/GenomicsData/Prostate/",
+    "raw_sha256": {
+      "Prostate_TN_final0701_allmeanScale_res.txt": "0e0cb1fe4b23e2935503ea92b1c574731b97042dadbae905917998cf7ba60edd",
+      "Prostate_normal_matrix.txt": "503198f18739c846b6c54c03bd13dc26218267cc51c70e557178f5be1adadb6a",
+      "Prostate_tumor_matrix.txt": "33f9a2c873e812e9f9ac9c65735dcaacfecc91bad07d1664e9351b4bad89bd28"
+    }
+  }
+}
