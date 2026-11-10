@@ -68,3 +68,5 @@ secrets.*
 
 # Private conference manuscript
 /conference_paper.tex
+# Temporary Overleaf upload bundle (copies only; delete after upload)
+overleaf_upload/

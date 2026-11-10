@@ -130,6 +130,49 @@ def fig_feature_count(s, out_dir):
     _save(fig, out_dir, "figC_feature_count")
 
 
+def fig_overview(s, out_dir):
+    """Two-column (7.16 in) overview: row 1 = Fig A content, row 2 = Fig B content."""
+
+    fig, axes = plt.subplots(2, 3, figsize=(7.16, 3.7), sharey="row")
+    x = np.arange(len(SIGNAL))
+    for col, (ds, title) in enumerate(DATASETS):
+        ax = axes[0, col]
+        for j, clf in enumerate(COLORS):
+            sub = (s[(s.dataset == ds) & (s.classifier == clf) & (s.experiment == "signal")]
+                   .set_index("level").loc[[lv for lv, _ in SIGNAL]].reset_index())
+            off = (j - 0.5) * 0.12
+            for cond, ls, face in (("safe", "-", COLORS[clf]), ("leaky", "--", "white")):
+                ax.errorbar(x + off, sub[f"{cond}_mean"], yerr=_err(sub, cond),
+                            color=COLORS[clf], ls=ls, marker=MARKERS[clf], ms=4, mfc=face,
+                            mew=1.0, capsize=1.5, elinewidth=0.7, label=f"{clf} {cond}")
+        ax.axhline(0.5, color="0.6", lw=0.7, ls=":", zorder=0)
+        ax.set_ylim(0.4, 1.0)
+        ax.set_xticks(x, [lab for _, lab in SIGNAL])
+        ax.set_title(title)
+        ax.grid(axis="y", color="0.9", lw=0.5)
+
+        ax = axes[1, col]
+        for j, clf in enumerate(COLORS):
+            sub = s[(s.dataset == ds) & (s.classifier == clf) & (s.experiment == "sample_size")]
+            sub = sub.assign(x=sub.n.astype(float)).sort_values("x")
+            ax.errorbar(sub.x + (j - 0.5) * 1.2, sub.inflation_mean, yerr=_err(sub, "inflation"),
+                        color=COLORS[clf], marker=MARKERS[clf], ms=4, capsize=1.5,
+                        elinewidth=0.7, label=clf)
+        ax.axhline(0, color="0.4", lw=0.7)
+        full = int(s[(s.dataset == ds) & (s.experiment == "sample_size")
+                     & (s.level == "full")].n.iloc[0])
+        ax.set_xticks([20, 30, 40, 50, full])
+        ax.set_xlabel("Sample size $n$")
+        ax.grid(axis="y", color="0.9", lw=0.5)
+    axes[0, 0].set_ylabel("Macro-F1")
+    axes[1, 0].set_ylabel("Inflation (leaky − safe)")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=4, loc="lower center", bbox_to_anchor=(0.5, 0.99),
+               frameon=False, handlelength=2.6)
+    fig.tight_layout(h_pad=0.8, w_pad=0.6)
+    _save(fig, out_dir, "fig_overview_twocolumn")
+
+
 def markdown_tables(s: pd.DataFrame, path: Path):
     lines = ["# Novelty sweep: every cell", "",
              "Values are the mean across reps of the per-rep macro-F1 (15 folds each). "
@@ -170,6 +213,7 @@ def main(argv=None) -> int:
     fig_signal(s, out)
     fig_sample_size(s, out)
     fig_feature_count(s, out)
+    fig_overview(s, out)
     tables = s.copy()
     check = args.input_dir / "novelty_check_summary.csv"
     markdown_tables(tables, args.input_dir / "novelty_summary_tables.md")
