@@ -1,7 +1,7 @@
 <h1 align="center">Leakage-Safe Feature Selection for High-Dimensional Data</h1>
 
 <p align="center">
-  <b>How much does feature-selection leakage inflate model scores when there are 100× more features than samples?</b><br>
+  <b>How much does feature-selection leakage inflate model scores when there are 100x more features than samples?</b><br>
   A reproducible ML study using a from-scratch ID3 decision tree, k-NN, leakage-safe evaluation, corrected statistical tests, and automated testing.
 </p>
 
