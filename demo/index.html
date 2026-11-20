@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leakage Lab</title>
+  <meta name="description" content="Interactive presentation demo: how much does feature-selection leakage inflate scores when features outnumber samples 100 to 1?">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply a saved theme before first paint to avoid a flash.
+    try { var t = localStorage.getItem("leakage-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- ───────── Top bar ───────── -->
+  <header class="topbar">
+    <a class="brand" href="#hero" aria-label="Back to start">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-name">Leakage Lab</span>
+    </a>
+    <div class="topbar-section" id="current-section" aria-live="polite">Introduction</div>
+    <div class="topbar-actions">
+      <span class="slide-counter" id="slide-counter">1 / 8</span>
+      <button class="icon-btn" id="btn-help" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
+      <button class="icon-btn" id="btn-theme" aria-label="Toggle light or dark theme" title="Theme (T)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-full" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+    <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+  </header>
+
+  <nav class="dots" id="dots" aria-label="Sections"></nav>
+
+  <main id="deck">
+
+    <!-- ───────── 1. Hero ───────── -->
+    <section class="slide hero" id="hero" data-title="Introduction">
+      <canvas id="matrix" aria-hidden="true"></canvas>
+      <div class="hero-veil" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <p class="eyebrow">A reproducible machine-learning study</p>
+        <h1>Leakage-safe feature selection<br><span class="grad">for <span class="nowrap">high-dimensional</span> data</span></h1>
+        <p class="lede">When features outnumber samples <b>100&nbsp;to&nbsp;1</b>, picking features before cross-validation lets the selector see the test labels. How much does that inflate the score, and when does it matter?</p>
+        <div class="hero-stats">
+          <div class="hstat"><b data-count="72">0</b><span>samples</span></div>
+          <div class="hstat x" aria-hidden="true">×</div>
+          <div class="hstat"><b data-count="7128">0</b><span>gene features</span></div>
+          <div class="hstat sep" aria-hidden="true"></div>
+          <div class="hstat"><b data-count="3">0</b><span>datasets</span></div>
+          <div class="hstat"><b data-count="15">0</b><span>paired folds</span></div>
+          <div class="hstat"><b data-count="95">0</b><span>automated tests</span></div>
+        </div>
+        <div class="hero-cta">
+          <button class="btn primary" data-goto="trap">Start the walkthrough <span aria-hidden="true">→</span></button>
+          <button class="btn ghost" data-goto="lab">Jump to the live lab</button>
+        </div>
+        <p class="hint-keys">Use <kbd>←</kbd> <kbd>→</kbd> to move between sections · <kbd>?</kbd> for shortcuts</p>
+      </div>
+    </section>
+
+    <!-- ───────── 2. The trap ───────── -->
+    <section class="slide" id="trap" data-title="The trap">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">01</span> The problem</p>
+          <h2>One misplaced step lets the test labels leak in</h2>
+          <p class="sub">Both pipelines use the same model and the same folds. The only difference is <em>which rows the feature selector is allowed to see</em>.</p>
+        </header>
+
+        <div class="trap-grid">
+          <div class="card pipeline-card">
+            <div class="card-bar">
+              <div class="seg" role="tablist" aria-label="Pipeline type" id="pipe-toggle">
+                <button role="tab" aria-selected="true" data-mode="safe" class="is-safe">Leakage-safe</button>
+                <button role="tab" aria-selected="false" data-mode="leaky" class="is-leaky">Leaky</button>
+              </div>
+              <button class="btn small ghost" id="pipe-play">▶ Trace the data flow</button>
+            </div>
+            <svg id="pipeline" viewBox="0 0 820 330" role="img" aria-labelledby="pipe-title pipe-desc">
+              <title id="pipe-title">Feature-selection pipeline</title>
+              <desc id="pipe-desc">Dataset splits into training and test folds. In the safe pipeline the selector only sees training rows. In the leaky pipeline it also sees the test rows and labels.</desc>
+            </svg>
+            <p class="pipe-caption" id="pipe-caption"></p>
+          </div>
+
+          <ol class="steps">
+            <li>
+              <b>The data is very wide.</b>
+              <span>Golub leukemia: 72 patients, 7,128 gene-expression features. With that many features, some correlate with the labels purely by chance.</span>
+            </li>
+            <li>
+              <b>Selection is a fitted step.</b>
+              <span>ANOVA F-test or mutual information ranks features <em>using the labels</em>. If the held-out fold is in that ranking, the test is no longer unseen.</span>
+            </li>
+            <li>
+              <b>"Leaky" is a deliberate control.</b>
+              <span>It isn't a valid way to evaluate a model. We run it next to the safe pipeline on identical folds to measure how much the score is inflated.</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 3. Live lab ───────── -->
+    <section class="slide" id="lab" data-title="Live lab">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">02</span> Live demo, running in your browser</p>
+          <h2>Can a model "learn" from pure noise?</h2>
+          <p class="sub">Generate a random dataset, then run <b>3-fold × 5-repeat CV</b> with <b>k-NN (k = 3)</b> and an <b>ANOVA top-k</b> selector, safe and leaky, on identical folds. Set the signal to zero and watch the leaky score anyway.</p>
+        </header>
+
+        <div class="lab-grid">
+          <aside class="card controls">
+            <div class="presets" role="group" aria-label="Presets">
+              <button class="chip" data-preset="noise">Pure noise</button>
+              <button class="chip" data-preset="golub">Golub-sized</button>
+              <button class="chip" data-preset="tiny">Tiny study</button>
+              <button class="chip" data-preset="signal">Real signal</button>
+            </div>
+
+            <label class="ctl">
+              <span class="ctl-top"><span>Samples <i>n</i></span><output id="o-n">40</output></span>
+              <input type="range" id="i-n" min="20" max="120" step="2" value="40">
+            </label>
+            <label class="ctl">
+              <span class="ctl-top"><span>Features <i>p</i></span><output id="o-p">2,000</output></span>
+              <input type="range" id="i-p" min="0" max="9" step="1" value="4" aria-label="Number of features">
+            </label>
+            <label class="ctl">
+              <span class="ctl-top"><span>Selected <i>top-k</i></span><output id="o-k">20</output></span>
+              <input type="range" id="i-k" min="5" max="100" step="5" value="20">
+            </label>
+            <label class="ctl">
+              <span class="ctl-top"><span>Label signal</span><output id="o-s">none</output></span>
+              <input type="range" id="i-s" min="0" max="20" step="1" value="0">
+            </label>
+
+            <div class="ratio" id="ratio-line"></div>
+
+            <button class="btn primary run" id="btn-run">
+              <span class="run-label">Run experiment</span>
+              <kbd>R</kbd>
+            </button>
+            <button class="btn ghost small" id="btn-reset">Clear history</button>
+          </aside>
+
+          <div class="lab-main">
+            <div class="meters">
+              <div class="meter card" data-kind="safe">
+                <div class="meter-head"><span class="sw safe"></span>Leakage-safe macro-F1</div>
+                <div class="meter-val"><span id="m-safe">–</span></div>
+                <div class="meter-track"><span class="meter-fill" id="mf-safe"></span><span class="chance" style="left:50%"><em>chance</em></span></div>
+              </div>
+              <div class="meter card" data-kind="leaky">
+                <div class="meter-head"><span class="sw leaky"></span>Leaky macro-F1</div>
+                <div class="meter-val"><span id="m-leaky">–</span></div>
+                <div class="meter-track"><span class="meter-fill" id="mf-leaky"></span><span class="chance" style="left:50%"><em>chance</em></span></div>
+              </div>
+              <div class="meter card inflation">
+                <div class="meter-head">Inflation (leaky − safe)</div>
+                <div class="meter-val big"><span id="m-inf">–</span></div>
+                <div class="meter-note" id="m-verdict">Press <b>Run</b> to start.</div>
+              </div>
+            </div>
+
+            <div class="card lab-chart-card">
+              <div class="card-title">
+                <span>Per-fold macro-F1, 15 paired folds</span>
+                <span class="legend"><span><i class="sw safe"></i>Safe</span><span><i class="sw leaky"></i>Leaky</span></span>
+              </div>
+              <div class="chart" id="lab-folds" style="height:200px"></div>
+            </div>
+
+            <div class="lab-bottom">
+              <div class="card mini-stats">
+                <div class="mini"><span>Selection stability (Jaccard)</span><b><em class="t-safe" id="st-safe">–</em> vs <em class="t-leaky" id="st-leaky">–</em></b></div>
+                <div class="mini"><span>Truly informative features found</span><b><em class="t-safe" id="tr-safe">–</em> vs <em class="t-leaky" id="tr-leaky">–</em></b></div>
+                <div class="mini"><span>Dataset seed</span><b class="mono" id="seed">–</b></div>
+              </div>
+              <div class="card history">
+                <div class="card-title"><span>Run history (one dot per run)</span></div>
+                <div class="chart" id="lab-history" style="height:120px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 4. Core results ───────── -->
+    <section class="slide" id="core" data-title="Core results">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">03</span> Core study · Golub leukemia · top-50 features</p>
+          <h2>Leaky scored higher in all 8 comparisons, but none survived a fair test</h2>
+          <p class="sub">Pick a classifier and selector. Each fold shows the safe score (blue) and the leaky score (orange) on the same train/test split.</p>
+        </header>
+
+        <div class="combo-row" id="combo-row" role="tablist" aria-label="Classifier and selector"></div>
+
+        <div class="core-grid">
+          <div class="card">
+            <div class="card-title">
+              <span>Macro-F1 per outer fold</span>
+              <span class="legend"><span><i class="sw safe"></i>Safe</span><span><i class="sw leaky"></i>Leaky</span><span><i class="sw base"></i>No selection (mean)</span></span>
+            </div>
+            <div class="chart" id="core-chart" style="height:320px"></div>
+            <div class="tiles" id="core-tiles"></div>
+          </div>
+
+          <div class="card pjourney">
+            <div class="card-title"><span>Is the gap statistically real?</span></div>
+            <p class="small-note">CV folds share training samples, so a naive t-test is overconfident. Step through the corrections:</p>
+            <div class="pj-steps" id="pj-steps">
+              <button class="pj-step" data-step="0"><span class="pj-n">1</span><span><b>Naive paired t-test</b><em>treats 15 folds as independent</em></span><span class="pj-p mono" id="pj-p0"></span></button>
+              <button class="pj-step" data-step="1"><span class="pj-n">2</span><span><b>Nadeau–Bengio correction</b><em>accounts for overlapping training sets</em></span><span class="pj-p mono" id="pj-p1"></span></button>
+              <button class="pj-step" data-step="2"><span class="pj-n">3</span><span><b>Holm adjustment</b><em>controls for the 4 tests in the family</em></span><span class="pj-p mono" id="pj-p2"></span></button>
+            </div>
+            <div class="chart" id="pj-axis" style="height:96px"></div>
+            <div class="pj-verdict" id="pj-verdict"></div>
+            <button class="btn small ghost" id="pj-next">Next correction →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 5. Stability ───────── -->
+    <section class="slide" id="stability" data-title="False stability">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">04</span> A second symptom</p>
+          <h2>Leaky selection looks perfectly stable, and that is the warning sign</h2>
+          <p class="sub">Each row is one of the 15 training folds; each column is a feature. A filled cell means the selector picked that feature in that fold.</p>
+        </header>
+
+        <div class="card-bar inline">
+          <div class="seg" role="tablist" aria-label="Selector" id="stab-sel">
+            <button role="tab" aria-selected="true" data-sel="ANOVA">ANOVA F-test</button>
+            <button role="tab" aria-selected="false" data-sel="MI">Mutual information</button>
+          </div>
+        </div>
+
+        <div class="stab-grid">
+          <div class="card">
+            <div class="card-title"><span><i class="sw safe"></i> Leakage-safe: each fold ranks features on its own 48 training rows</span><span class="mono muted" id="stab-safe-meta"></span></div>
+            <div class="chart" id="stab-safe" style="height:210px"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span><i class="sw leaky"></i> Leaky: every fold ranks on all 72 rows, so it picks the same set every time</span><span class="mono muted">50 features · all in 15/15</span></div>
+            <div class="chart" id="stab-leaky" style="height:210px"></div>
+          </div>
+          <div class="stab-stats" id="stab-stats"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 6. Consensus ───────── -->
+    <section class="slide" id="consensus" data-title="Consensus selection">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">05</span> Extension · nested consensus selection</p>
+          <h2>19–29% fewer features, with no detectable loss in score</h2>
+          <p class="sub">Inside each training fold, 5 inner folds each pick a top-<i>k</i> set. A feature is kept only if it appears in at least ⌈5τ⌉ of them. Primary setting fixed in advance: <b>k = 50, τ = 0.6</b>.</p>
+        </header>
+
+        <div class="cons-grid">
+          <div class="card">
+            <div class="card-bar">
+              <div class="seg small" role="tablist" aria-label="Classifier" id="cons-clf">
+                <button role="tab" aria-selected="true" data-v="ID3">ID3</button>
+                <button role="tab" aria-selected="false" data-v="k-NN">k-NN</button>
+              </div>
+              <div class="seg small" role="tablist" aria-label="Selector" id="cons-sel">
+                <button role="tab" aria-selected="true" data-v="ANOVA">ANOVA</button>
+                <button role="tab" aria-selected="false" data-v="MI">MI</button>
+              </div>
+              <div class="seg small" role="tablist" aria-label="Metric" id="cons-metric">
+                <button role="tab" aria-selected="true" data-v="features">Features kept</button>
+                <button role="tab" aria-selected="false" data-v="f1">Macro-F1</button>
+                <button role="tab" aria-selected="false" data-v="nogueira">Stability</button>
+              </div>
+            </div>
+            <div class="chart" id="cons-heat" style="height:300px"></div>
+            <p class="small-note">The outlined cell is the pre-registered primary setting. The other cells are a sensitivity analysis, not a search for the best result.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Consensus − top-50, macro-F1 (Bonferroni 95% CI)</span></div>
+            <div class="chart" id="cons-forest" style="height:250px"></div>
+            <p class="small-note warn-note"><b>Honest reading:</b> every interval contains 0, but the lower ends reach −0.096, so a meaningful loss <em>cannot be ruled out</em>. The data does not support "consensus is better".</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── 7. Sweeps ───────── -->
+    <section class="slide" id="sweeps" data-title="When does it matter?">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">06</span> Novelty · 3 datasets × 20 reps of full CV</p>
+          <h2>When does leakage matter? Weak signal and small samples</h2>
+          <p class="sub">Inflation = leaky − safe macro-F1 on the same folds, mean and 95% bootstrap CI over 20 repetitions. Hover any point for the underlying scores.</p>
+        </header>
+
+        <div class="card-bar inline">
+          <div class="seg" role="tablist" aria-label="Dataset" id="sw-ds">
+            <button role="tab" aria-selected="true" data-v="golub">Golub leukemia <small>72 × 7,128</small></button>
+            <button role="tab" aria-selected="false" data-v="colon">Alon colon <small>62 × 2,000</small></button>
+            <button role="tab" aria-selected="false" data-v="prostate">Singh prostate <small>102 × 12,600</small></button>
+          </div>
+          <span class="legend"><span><i class="sw id3"></i>ID3</span><span><i class="sw knn"></i>k-NN</span></span>
+        </div>
+
+        <div class="sweep-grid">
+          <div class="card"><div class="card-title"><span>① Label signal</span></div><div class="chart" id="sw-signal" style="height:240px"></div></div>
+          <div class="card"><div class="card-title"><span>② Sample size <i>n</i></span></div><div class="chart" id="sw-n" style="height:240px"></div></div>
+          <div class="card"><div class="card-title"><span>③ Features selected <i>k</i></span></div><div class="chart" id="sw-k" style="height:240px"></div></div>
+        </div>
+
+        <div class="callout" id="sw-callout"></div>
+      </div>
+    </section>
+
+    <!-- ───────── 8. Takeaways ───────── -->
+    <section class="slide" id="takeaways" data-title="Takeaways">
+      <div class="wrap">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="num">07</span> What this shows</p>
+          <h2>The method is the main contribution</h2>
+        </header>
+
+        <div class="take-grid">
+          <article class="take">
+            <span class="take-n">1</span>
+            <h3>A positive gap isn't an effect</h3>
+            <p>Leaky won 8/8 comparisons by +0.004 to +0.029. Once fold overlap was accounted for, every Holm-adjusted p-value was 1.0.</p>
+          </article>
+          <article class="take">
+            <span class="take-n">2</span>
+            <h3>Leakage gets worse as the data gets weaker</h3>
+            <p>With shuffled labels, safe k-NN sits at chance (0.47) while leaky k-NN reports 0.80. At n = 20, inflation reaches +0.19.</p>
+          </article>
+          <article class="take">
+            <span class="take-n">3</span>
+            <h3>Every fitted step belongs inside the CV loop</h3>
+            <p>Imputation, scaling, discretisation and selection are all learned from the training fold only, including ID3's quantile bins.</p>
+          </article>
+        </div>
+
+        <div class="rigor">
+          <div class="rig"><b>From scratch</b><span>ID3 decision tree with train-only quantile discretisation</span></div>
+          <div class="rig"><b>15 shared folds</b><span>one fold manifest used by every condition, so every comparison is paired</span></div>
+          <div class="rig"><b>SHA-256</b><span>dataset and run manifests hash-verified end to end</span></div>
+          <div class="rig"><b>95 tests</b><span>unit, integration and compatibility tests, with CI on every push</span></div>
+        </div>
+
+        <div class="closing">
+          <p class="closing-q">Thank you. Questions?</p>
+          <p class="muted">Leakage-safe feature selection for high-dimensional data · source, data hashes and every result table are in the repository.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tooltip + help overlay -->
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="help" id="help" hidden>
+    <div class="help-card card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <h3 id="help-title">Keyboard shortcuts</h3>
+      <dl>
+        <dt><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></dt><dd>Next section</dd>
+        <dt><kbd>←</kbd> <kbd>PgUp</kbd></dt><dd>Previous section</dd>
+        <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Jump to a section</dd>
+        <dt><kbd>R</kbd></dt><dd>Run the live lab</dd>
+        <dt><kbd>N</kbd></dt><dd>Next p-value correction</dd>
+        <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
+        <dt><kbd>T</kbd></dt><dd>Light / dark theme</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close this panel</dd>
+      </dl>
+      <button class="btn small ghost" id="help-close">Close</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/lab.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
